@@ -1,64 +1,77 @@
 using UnityEngine;
 
+// Controls the soldier's components, combat priority, and facing direction.
 public class AllyAgent : SteeringAgent
 {
-	private PathFinding Movement;
-	private Attack.AttackType attackType = Attack.AttackType.AllyGun;
+    private meleeAttack meleeAttack;
+    private RocketAttack rocketAttack;
+    private GrenadeAttack grenadeAttack;
+    private GunAttack gunAttack;
 
-	protected override void InitialiseFromAwake()
-	{
-		gameObject.AddComponent<SeekToMouse>();
-	}
+    // Attaches all pathfinding, movement, and weapon scripts when the soldier spawns.
+    protected override void InitialiseFromAwake()
+    {
+        gameObject.AddComponent<PathFinding>();
+        gameObject.AddComponent<Movement>();
 
-	protected override void CooperativeArbitration(float deltaTime)
-	{
-		base.CooperativeArbitration(deltaTime);
+        meleeAttack = gameObject.AddComponent<meleeAttack>();
+        rocketAttack = gameObject.AddComponent<RocketAttack>();
+        grenadeAttack = gameObject.AddComponent<GrenadeAttack>();
+        gunAttack = gameObject.AddComponent<GunAttack>();
+    }
 
-		if (Input.GetKeyDown(KeyCode.Alpha1))
-		{
-			attackType = Attack.AttackType.Melee;
-		}
-		if (Input.GetKeyDown(KeyCode.Alpha2))
-		{
-			attackType = Attack.AttackType.AllyGun;
-		}
-		if (Input.GetKeyDown(KeyCode.Alpha3))
-		{
-			attackType = Attack.AttackType.AllyRocket;
-		}
-		if (Input.GetKeyDown(KeyCode.Alpha4))
-		{
-			attackType = Attack.AttackType.Grenade;
-		}
-		if (Input.GetKey(KeyCode.Space))
-		{
-			if(attackType == Attack.AttackType.AllyRocket && GameData.Instance.AllyRocketsAvailable <= 0)
-			{
-				attackType = Attack.AttackType.AllyGun;
-			}
+    // Chooses and triggers the best available weapon each update.
+    protected override void CooperativeArbitration(float deltaTime)
+    {
+        base.CooperativeArbitration(deltaTime);
 
-			AttackWith(attackType);
-		}
-		if(Input.GetMouseButtonDown(1))
-		{
-			SteeringVelocity = Vector3.zero;
-			CurrentVelocity = Vector3.zero;
-			var seekToMouse = GetComponent<SeekToMouse>();
-			seekToMouse.enabled = !seekToMouse.enabled;
-		}
-	}
+        SteeringAgent nearestEnemy = GetNearestAgent(transform.position, GameData.Instance.enemies);
+        if (nearestEnemy == null)
+        {
+            return;
+        }
 
-	protected override void UpdateDirection()
-	{
-		if (GetComponent<SeekToMouse>().enabled)
-		{
-			base.UpdateDirection();
-		}
-		else
-		{
-			var mouseInWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-			mouseInWorld.z = 0.0f;
-			transform.up = Vector3.Normalize(mouseInWorld - transform.position);
-		}
-	}
+        bool hasClearSight = GunAttack.HasLineOfSight(transform.position, nearestEnemy.transform.position);
+
+        // Checks weapons in priority order: Melee, Rocket, Grenade, then Gun.
+        if (meleeAttack != null && meleeAttack.TryAttack(this, nearestEnemy))
+        {
+            return;
+        }
+
+        if (rocketAttack != null && rocketAttack.TryAttack(this, nearestEnemy))
+        {
+            return;
+        }
+
+        if (grenadeAttack != null && grenadeAttack.TryAttack(this, nearestEnemy, hasClearSight))
+        {
+            return;
+        }
+
+        if (gunAttack != null)
+        {
+            gunAttack.TryAttack(this, nearestEnemy, hasClearSight);
+        }
+    }
+
+    // Rotates the soldier to face the nearest enemy at all times.
+    protected override void UpdateDirection()
+    {
+        SteeringAgent nearestEnemy = GetNearestAgent(transform.position, GameData.Instance.enemies);
+        if (nearestEnemy != null)
+        {
+            Vector3 directionToEnemy = nearestEnemy.transform.position - transform.position;
+            directionToEnemy.z = 0.0f;
+
+            if (directionToEnemy.sqrMagnitude > 0.0001f)
+            {
+                transform.up = directionToEnemy.normalized;
+            }
+        }
+        else
+        {
+            base.UpdateDirection();
+        }
+    }
 }
