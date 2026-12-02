@@ -1,81 +1,56 @@
 using UnityEngine;
 
-// Handles throwing grenades over walls onto clustered enemies without hurting allies.
-public class GrenadeAttack : MonoBehaviour
+public class GrenadeAttack : MonoBehaviour //handles throwing grenades over walls onto grouped enemies safely
 {
-    private float Range => Attack.AllyGrenadeData.range; // Maximum throwing range of the ally grenade.
+    private float Range => Attack.AllyGrenadeData.range;//gets the throwing distance of the ally grenade
 
-    private Movement movement;
-
-    // Gets the Movement component to check if debug lines are enabled.
-    private void Awake()
+    public bool TryAttack(SteeringAgent agent, SteeringAgent targetEnemy, bool hasClearSight)//throws a grenade over a wall if cooldown, ammo, and safety checks pass
     {
-        movement = GetComponent<Movement>();
-    }
-
-    // Throws a grenade over a wall if it will kill at least two enemies safely.
-    public bool TryAttack(SteeringAgent agent, SteeringAgent targetEnemy, bool hasClearSight)
-    {
-        if (agent == null || targetEnemy == null || hasClearSight ||
-            Time.time < RocketAttack.NextSquadExplosiveTime || GameData.Instance.AllyGrenadesAvailable <= 0)
+        if (agent == null || targetEnemy == null || hasClearSight ||//stops if soldier or enemy is missing, enemy is in open sight,
+            Time.time < RocketAttack.NextSquadExplosiveTime || GameData.Instance.AllyGrenadesAvailable <= 0)//another squad explosive was just used, or no grenades remain
         {
             return false;
         }
 
-        if (!WillGrenadeKillTwoSafely() || !agent.CanAttack(Attack.AttackType.Grenade))
+        if (!WillGrenadeKillTwoSafely() || !agent.CanAttack(Attack.AttackType.Grenade))//stops if the throw will not kill 2 enemies safely or weapon is on cooldown
         {
             return false;
         }
 
-        if (agent.AttackWith(Attack.AttackType.Grenade))
+        if (agent.AttackWith(Attack.AttackType.Grenade))//throws the grenade and starts the shared squad explosive timer
         {
-            RocketAttack.NextSquadExplosiveTime = Time.time + (Range / Attack.AllyGrenadeData.speed) + 8.0f;
+            RocketAttack.NextSquadExplosiveTime = Time.time + (Range / Attack.AllyGrenadeData.speed) + 8.0f;//locks squad explosives for flight time plus 8 seconds
             return true;
         }
-
-        return false;
+        return false;//returns false if the throw did not trigger
     }
 
-    // Verifies that the grenade's landing spot kills two or more enemies and hits zero allies.
-    private bool WillGrenadeKillTwoSafely()
+    private bool WillGrenadeKillTwoSafely()//checks that the grenade lands safely away from allies and kills 2 or more enemies
     {
-        Vector3 detonationPos = transform.position + transform.up * Range;
-        float safeSplashRadius = Attack.ExplosionData.radius + SteeringAgent.CollisionRadius + 0.5f;
+        Vector3 detonationPos = transform.position + transform.up * Range;//calculates the exact spot 10 tiles ahead where the grenade will explode
+        float safeSplashRadius = Attack.ExplosionData.radius + SteeringAgent.CollisionRadius + 0.5f;//sets a safe buffer distance around the blast radius
 
-        // Cancels the throw if any living teammate is too close to the explosion.
-        foreach (var ally in GameData.Instance.allies)
+        foreach (var ally in GameData.Instance.allies)//loops through every ally on the team
         {
-            if (ally.Health > 0f && Vector3.Distance(detonationPos, ally.transform.position) <= safeSplashRadius)
+            if (ally.Health > 0f && Vector3.Distance(detonationPos, ally.transform.position) <= safeSplashRadius)//cancels the throw if any living teammate is too close to the explosion
             {
                 return false;
             }
         }
 
-        // Counts how many living enemies will be killed inside the blast radius.
-        int guaranteedKills = 0;
-        foreach (var enemy in GameData.Instance.enemies)
+        int guaranteedKills = 0;//counts how many enemies will die from the blast
+        foreach (var enemy in GameData.Instance.enemies)//loops through every enemy on the map
         {
-            if (enemy.Health > 0f && enemy.Health <= Attack.ExplosionData.damage)
+            if (enemy.Health > 0f && enemy.Health <= Attack.ExplosionData.damage)//checks if the enemy is alive and has low enough health to die in one blast
             {
-                float distToBlast = Vector3.Distance(detonationPos, enemy.transform.position) - (SteeringAgent.CollisionRadius * 0.5f);
-                if (distToBlast <= Attack.ExplosionData.radius)
+                float distToBlast = Vector3.Distance(detonationPos, enemy.transform.position) - (SteeringAgent.CollisionRadius * 0.5f);//measures distance from the explosion to the enemy edge
+                if (distToBlast <= Attack.ExplosionData.radius)//adds 1 to guaranteed kills if the enemy is inside the blast radius
                 {
                     guaranteedKills++;
                 }
             }
         }
 
-        return guaranteedKills >= 2;
-    }
-
-    // Draws the green grenade range circle while grenades remain in stock.
-    private void Update()
-    {
-        if (movement == null || !movement.ShowDebugLines || GameData.Instance.AllyGrenadesAvailable <= 0)
-        {
-            return;
-        }
-
-        meleeAttack.DrawCircle(transform.position, Range, Color.green);
+        return guaranteedKills >= 2;//returns true only if 2 or more enemies will be killed
     }
 }
