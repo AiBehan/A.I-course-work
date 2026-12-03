@@ -8,11 +8,9 @@ public class Flocking : MonoBehaviour //keeps allies spaced out while moving tog
     private float separationWeight = 2.0f;//strength of the push keeping allies apart
     private float alignmentWeight = 0.5f;//strength of matching nearby teammates direction
     private float cohesionWeight = 0.8f;//strength of the pull back toward the squad center
-
     public Vector3 Separation { get; private set; }//stores the push force away from close teammates
     public Vector3 SquadCenter { get; private set; }//stores the average position of all living allies
     public Vector3 TotalForce => Separation + alignment + cohesion;//combines all three flocking forces together
-
     private Vector3 alignment;//stores the force matching teammates movement direction
     private Vector3 cohesion;//stores the force pulling the ally back toward the group
 

@@ -25,7 +25,7 @@ public class RocketAttack : MonoBehaviour //handles firing rockets safely when 2
         if (agent.AttackWith(Attack.AttackType.AllyRocket))//fires the rocket and sets the shared squad explosive timer
         {
             float dist = Vector3.Distance(transform.position, targetEnemy.transform.position);//measures distance to the target enemy
-            NextSquadExplosiveTime = Time.time + (dist / Attack.AllyRocketData.speed) + 8.0f;//locks squad explosives for rocket flight time plus 8 seconds
+            NextSquadExplosiveTime = Time.time + (dist / Attack.AllyRocketData.speed) + 4.0f;//locks squad explosives for rocket flight time plus 8 seconds
             return true;
         }
 

@@ -19,7 +19,7 @@ public class GrenadeAttack : MonoBehaviour //handles throwing grenades over wall
 
         if (agent.AttackWith(Attack.AttackType.Grenade))//throws the grenade and starts the shared squad explosive timer
         {
-            RocketAttack.NextSquadExplosiveTime = Time.time + (Range / Attack.AllyGrenadeData.speed) + 8.0f;//locks squad explosives for flight time plus 8 seconds
+            RocketAttack.NextSquadExplosiveTime = Time.time + (Range / Attack.AllyGrenadeData.speed) + 2.0f;//locks squad explosives for flight time plus 8 seconds
             return true;
         }
         return false;//returns false if the throw did not trigger

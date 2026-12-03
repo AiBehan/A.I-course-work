@@ -7,7 +7,6 @@ public class Movement : SteeringBehaviour //steers allies along paths while avoi
     private float weaponRange = Attack.AllyGunData.range - 1.5f;//stops slightly inside max gun range
     private float slowingRadius = Attack.AllyGunData.range + 1.5f;//starts slowing down before reaching gun range
     private int formationSpacing = 2;//spaces formation target tiles 2 units apart
-
     private PathFinding pathFinding;//reference to the pathfinding script
     private Flocking flocking;//reference to the flocking script
     private TileFinder tileFinder;//reference to the tile finder script
